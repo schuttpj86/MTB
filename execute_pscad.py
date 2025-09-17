@@ -65,15 +65,21 @@ except ImportError:
     sys.exit(1)
 
 def connectPSCAD() -> mhi.pscad.PSCAD:
-    pid = os.getpid()
-    ports = [con.laddr.port for con in psutil.net_connections() if con.status == psutil.CONN_LISTEN and con.pid == pid] #type: ignore
+    try:
+        # Try to connect to PSCAD without specifying a port (automatic detection)
+        return mhi.pscad.connect()
+    except Exception as e:
+        print(f"Failed to connect to PSCAD: {e}")
+        # Fallback to original port detection method
+        pid = os.getpid()
+        ports = [con.laddr.port for con in psutil.net_connections() if con.status == psutil.CONN_LISTEN and con.pid == pid] #type: ignore
 
-    if len(ports) == 0: #type: ignore
-        exit('No PSCAD listening ports found')
-    elif len(ports) > 1: #type: ignore
-        print('WARNING: Multiple PSCAD listening ports found. Using the first one.')
-    
-    return mhi.pscad.connect(port = ports[0]) #type: ignore
+        if len(ports) == 0: #type: ignore
+            exit('No PSCAD listening ports found')
+        elif len(ports) > 1: #type: ignore
+            print('WARNING: Multiple PSCAD listening ports found. Using the first one.')
+        
+        return mhi.pscad.connect(port = ports[0]) #type: ignore
 
 def outToCsv(srcPath : str, dstPath : str):
     """
@@ -155,6 +161,9 @@ def cleanBuildfolder(buildPath : str):
     try:
         shutil.rmtree(buildPath)
     except FileNotFoundError:
+        pass
+    except PermissionError:
+        print(f"Warning: Could not delete build folder {buildPath} - files may be locked by PSCAD")
         pass
 
 def findMTB(pscad : mhi.pscad.PSCAD) -> mhi.pscad.UserCmp:

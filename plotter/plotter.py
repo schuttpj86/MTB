@@ -24,7 +24,10 @@ from process_results import getColNames, getUniqueEmtSignals
 from process_psout import getSignals
 from cursor_functions import setupCursorDataFrame, addCursorMetrics
 from ideal_functions import genIdealResults
-from pypdf import PdfWriter
+try:
+    from pypdf import PdfWriter
+except ImportError:
+    from PyPDF2 import PdfWriter
 
 try:
     LOG_FILE = open('plotter.log', 'w')
